@@ -1402,7 +1402,7 @@ SequentialNet_appendSelfAttention(uint32_t* pBuffer, uint32_t sizeOfBufferIn32Bi
 //  モデルの先頭から指定された層分のモデルを抽出する
 //=====================================================================================
 bool_t
-SequentialNet_extractModel(uint32_t* pModelData,uint32_t numOfLyers,uint32_t* pExtractedModelData,uint32_t* pSizeOfModelIn32BitWord, uint32_t* pOutputHeight, uint32_t* pOutputWidth, uint32_t* pOutputChannel) {
+SequentialNet_extractModel(uint32_t* pModelData,uint32_t numOfLayers,uint32_t* pExtractedModelData,uint32_t* pSizeOfModelIn32BitWord, uint32_t* pOutputHeight, uint32_t* pOutputWidth, uint32_t* pOutputChannel) {
 	uint32_t				i;
 	uint32_t				sizeOfModelIn32BitWord;
 	SequentialNetHeader*	pHeader;
@@ -1425,7 +1425,7 @@ SequentialNet_extractModel(uint32_t* pModelData,uint32_t numOfLyers,uint32_t* pE
 	//----------------------------------------------------------------------------------
 	//指定層数のチェック
 	//----------------------------------------------------------------------------------
-	if (numOfLyers > pHeader->numberOfLayers) {
+	if (numOfLayers > pHeader->numberOfLayers) {
 		return FALSE;
 	}
 	//----------------------------------------------------------------------------------
@@ -1436,7 +1436,7 @@ SequentialNet_extractModel(uint32_t* pModelData,uint32_t numOfLyers,uint32_t* pE
 	//最初の層に移動
 	//----------------------------------------------------------------------------------
 	pLayerData = pModelData + size_in_type(sizeof(SequentialNetHeader), uint32_t);
-	for (i = 0; i < numOfLyers; i++) {
+	for (i = 0; i < numOfLayers; i++) {
 		//---------------------------------------------------------------------------------
 		//層ヘッダー
 		//---------------------------------------------------------------------------------
@@ -1489,7 +1489,7 @@ SequentialNet_extractModel(uint32_t* pModelData,uint32_t numOfLyers,uint32_t* pE
 		//コピー先ヘッダーを修正
 		//----------------------------------------------------------------------------------
 		pHeader = (SequentialNetHeader*)pExtractedModelData;
-		pHeader->numberOfLayers = numOfLyers;
+		pHeader->numberOfLayers = numOfLayers;
 	}
 	//---------------------------------------------------------------------------------
 	//最終出力形状のセット

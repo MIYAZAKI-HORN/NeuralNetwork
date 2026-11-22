@@ -156,7 +156,7 @@ bool_t		SequentialNet_appendSelfAttention(uint32_t* pBuffer, uint32_t sizeOfBuff
 //-------------------------------------------------------------------------
 //  モデルの先頭から指定された層分のモデルを抽出する
 //-------------------------------------------------------------------------
-bool_t		SequentialNet_extractModel(uint32_t* pModelData, uint32_t numOfLyers, uint32_t* pExtractedModelData, uint32_t* pSizeOfModelIn32BitWord, uint32_t* pOutputHeight, uint32_t* pOutputWidth, uint32_t* pOutputChannel);
+bool_t		SequentialNet_extractModel(uint32_t* pModelData, uint32_t numOfLayers, uint32_t* pExtractedModelData, uint32_t* pSizeOfModelIn32BitWord, uint32_t* pOutputHeight, uint32_t* pOutputWidth, uint32_t* pOutputChannel);
 //-------------------------------------------------------------------------
 //  
 //-------------------------------------------------------------------------
