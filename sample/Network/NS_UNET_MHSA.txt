@@ -1,0 +1,60 @@
+input,1,256,2
+//encoding
+conv2d, 14, 1, 4, 1, 1, 1	//block 1
+activation,1,0.01
+residual_connection_sender
+conv2d, 14, 1, 4, 1, 2, 1
+activation,1,0.01
+conv2d, 28, 1, 4, 1, 1, 1	//block 2
+activation,1,0.01
+residual_connection_sender
+conv2d, 28, 1, 4, 1, 2, 1
+activation,1,0.01
+conv2d, 42, 1, 4, 1, 1, 1	//block 3
+activation,1,0.01
+residual_connection_sender
+conv2d, 42, 1, 4, 1, 2, 1
+activation,1,0.01
+conv2d, 56, 1, 4, 1, 1, 1	//block 4
+activation,1,0.01
+residual_connection_sender
+conv2d, 56, 1, 4, 1, 2, 1
+activation,1,0.01
+conv2d, 80, 1, 4, 1, 1, 1	//block 5
+activation,1,0.01
+residual_connection_sender
+conv2d, 80, 1, 4, 1, 2, 1
+activation,1,0.01
+self_attention,0,8,80,80	//SPACE head:8 dim_k:80 dim_v:80
+//decoding
+conv2d, 80, 1, 4, 1, 1, 1	//block 5P
+activation,1,0.01
+predeconv2d, 1, 2, 1, 16
+residual_connection_receiver
+conv2d, 80, 1, 4, 1, 1, 1
+activation,1,0.01
+conv2d, 56, 1, 4, 1, 1, 1	//block 4P
+activation,1,0.01
+predeconv2d, 1, 2, 1, 32
+residual_connection_receiver
+conv2d, 56, 1, 4, 1, 1, 1
+activation,1,0.01
+conv2d, 42, 1, 4, 1, 1, 1	//block 3P
+activation,1,0.01
+predeconv2d, 1, 2, 1, 64
+residual_connection_receiver
+conv2d, 42, 1, 4, 1, 1, 1
+activation,1,0.01
+conv2d, 28, 1, 4, 1, 1, 1	//block 2P
+activation,1,0.01
+predeconv2d, 1, 2, 1, 128
+residual_connection_receiver
+conv2d, 28, 1, 4, 1, 1, 1
+activation,1,0.01
+conv2d, 14, 1, 4, 1, 1, 1	//block 1P
+activation,1,0.01
+predeconv2d, 1, 2, 1, 256
+residual_connection_receiver
+conv2d, 14, 1, 4, 1, 1, 1
+activation,1,0.01
+pointwise_conv2d, 2	//èoóÕ
