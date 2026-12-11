@@ -1,0 +1,32 @@
+CC	:= gcc
+
+CFLAGS	:= -c -O2 -W -I./Model -I./Helper
+LFLAGS	:= -lm -Wall
+
+SOURCE	:= 	./main_noiseSuppression.c		\
+		./Helper/LOG_Function.c			\
+		./Helper/FFTEngine.c			\
+		./Helper/SimpleRingBuffer.c		\
+		./Helper/NeuralNetModelConstructor.c	\
+		./Helper/NoiseSuppressorModules.c	\
+
+OBJS	:= 	./main_noiseSuppression.o		\
+		./LOG_Function.o			\
+		./FFTEngine.o				\
+		./SimpleRingBuffer.o			\
+		./NeuralNetModelConstructor.o		\
+		./NoiseSuppressorModules.o		\
+
+LIBRARY	  := ./Model/SequentialNet.lib
+
+PROGRAM	  := sample_noiseSuppression.exe
+
+
+build:
+	$(CC) $(CFLAGS) $(SOURCE)
+	$(CC) $(OBJS) $(LIBRARY) $(LFLAGS) -o $(PROGRAM)
+	rm *.o
+
+clean:
+	rm $(PROGRAM)
+	rm *.o
