@@ -734,7 +734,7 @@ getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInfor
 					//------------------------------------
 					if (findComment(pHead + 5, "//\0", &pLayerParameters) == TRUE) {
 						//ƒRƒƒ“ƒg‚ ‚è
-						int length = strlen(pLayerParameters);
+						length = strlen(pLayerParameters);
 						if (length > 1) {
 							pLayerParameters[length-1] = '\0';	//\r
 							if (length > LAYER_INFORMATION_MAX_COMENT_LENGTH) {
