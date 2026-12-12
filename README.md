@@ -58,3 +58,7 @@
 			Improves box convergence speed and accuracy by accounting for the alignment of center distances and aspect ratios.
 		3. Focal Loss for class classification probability calculation
 			Renowned for ensuring training stability, particularly regarding the overwhelmingly large number of background grid cells.
+	noise suppressor
+		1. Creation of training data: Clean audio data and its noise-superposed data are subjected to a complex STFT (Short-Time Fourier Transform) to generate clean complex spectra and noise-superposed complex spectra for use as training data.
+		2. Construction and training of the U-Net + MHSA network: The network definition file is loaded to build the neural network, which is then trained using the aforementioned training data.
+		3. Performance verification (generation of noise-suppressed audio): Noise-superposed audio data is input into the neural network to predict a noise-suppressed complex spectrum; this spectrum is then processed via an iSTFT (Inverse Short-Time Fourier Transform) to produce noise-suppressed audio data.
