@@ -1016,7 +1016,7 @@ performModelTraining(
 	//-----------------------------------------------------------------------------
 	//教師データバッファ確保
 	//-----------------------------------------------------------------------------
-	uint32_t singleTrainData = 2 * (spectrumDim * 2);
+	uint32_t singleTrainData = inputDim + outputDim;
 	flt32_t* pTrainingData = (flt32_t*)malloc(sizeof(flt32_t) * singleTrainData);
 	if (pTrainingData == NULL) {
 		return FALSE;
