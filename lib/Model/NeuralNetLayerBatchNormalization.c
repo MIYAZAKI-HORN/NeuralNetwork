@@ -344,6 +344,14 @@ NeuralNetLayerBatchNormalization_backward(handle_t hLayer,PropagationInfo* pProp
 	while (size--) {
 		*pInput++ = 0.0f;
 	}
+	//pDGammaとpDBetaの初期化　2026/12/29バグFIXED
+	size = pBatchNormalizationNeuralNetHeader->unit;
+	flt32_t* pDG = pDGamma;
+	flt32_t* pDB = pDBeta;
+	while (size--) {
+		*pDG++ = 0.0f;
+		*pDB++ = 0.0f;
+	}
 	//---------------------------------------------------------------------------------
 	//正規化処理の対象データ
 	//---------------------------------------------------------------------------------

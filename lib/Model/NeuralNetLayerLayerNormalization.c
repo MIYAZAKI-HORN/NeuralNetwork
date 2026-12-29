@@ -274,6 +274,9 @@ NeuralNetLayerLayerNormalization_backward(handle_t hLayer,PropagationInfo* pProp
 	while (size--) {
 		*pInput++ = 0.0f;
 	}
+	//pDGamma‚ÆpDBeta‚Ì‰Šú‰»@2026/12/29ƒoƒOFIXED
+	*pDGamma = 0.0f;
+	*pDBeta = 0.0f;
 	//---------------------------------------------------------------------------------
 	//‹t“`”dŒvZ
 	//---------------------------------------------------------------------------------
