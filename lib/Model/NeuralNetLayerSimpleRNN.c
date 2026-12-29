@@ -152,6 +152,7 @@ NeuralNetLayerSimpleRNN_forward(handle_t hLayer, PropagationInfo* pPropagationIn
 		if (pNeuralNetLayer->fEnableLearning == TRUE ) {
 			switch (pSimpleRNNNeuralNetHeader->activation) {
 			case NEURAL_NET_ACTIVATION_RELU:
+			case NEURAL_NET_ACTIVATION_GELU:
 				pInput	= pTimeOut;
 				pX		= pSimpleRNNLayer->pBPData + t * pSimpleRNNNeuralNetHeader->unit;
 				size	= pSimpleRNNNeuralNetHeader->unit;
@@ -178,6 +179,9 @@ NeuralNetLayerSimpleRNN_forward(handle_t hLayer, PropagationInfo* pPropagationIn
 			break;
 		case NEURAL_NET_ACTIVATION_SOFTMAX:
 			softmax_forward(pTimeOut, pTimeOut, pSimpleRNNNeuralNetHeader->unit);
+			break;
+		case NEURAL_NET_ACTIVATION_GELU:
+			gelu_forward(pTimeOut, pTimeOut, pSimpleRNNNeuralNetHeader->unit);
 			break;
 		default:
 			return FALSE;
@@ -387,6 +391,9 @@ NeuralNetLayerSimpleRNN_backward(handle_t hLayer,PropagationInfo* pPropagationIn
 				break;
 			case NEURAL_NET_ACTIVATION_SOFTMAX:
 				softmax_backward(pBPDataT, pOutputTime, pOutputTime, size);
+				break;
+			case NEURAL_NET_ACTIVATION_GELU:
+				gelu_backward(pBPDataT, pOutputTime, pOutputTime, size);
 				break;
 			default:
 				break;
