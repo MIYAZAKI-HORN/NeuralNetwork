@@ -12,6 +12,10 @@
 #define SCI_FLOOR			(1e-2f)
 #define LOG_FLOOR			(2e-3f)
 
+#ifndef max
+	#define max(a,b)            (((a) > (b)) ? (a) : (b))
+#endif
+
 //=====================================================================================
 // スペクトル損失測定用構造体
 //=====================================================================================
@@ -330,13 +334,17 @@ computeComplexSpectrum(
 	//-------------------------------------------
 	SimpleRingBuffer complexSpectrumRingBuffer;
 	int32_t unitDataSizeIn32BitWord = (2 * spectrumDim * sizeof(float)) / sizeof(uint32_t);
-	int32_t nTotalUnit = 100;
+	int32_t nTotalUnit = 1 + max(nInputFrames, nOutputFrames);	//最大現在のフレームから入出力の大きいほうのフレーム数まで遡れることができるとする
 	flt32_t* pComplexSpectrumBuffer = (flt32_t*)malloc(sizeof(flt32_t) * 2 * spectrumDim * nTotalUnit);
 	if (pComplexSpectrumBuffer == NULL) {
 		return 0;
 	}
 	SimpleRingBuffer_construct(&complexSpectrumRingBuffer, (uint32_t*)pComplexSpectrumBuffer, unitDataSizeIn32BitWord, nTotalUnit);
 	SimpleRingBuffer_clear(&complexSpectrumRingBuffer);
+	flt32_t** ppFrameSpectrum = (flt32_t**)malloc(sizeof(flt32_t*) * nTotalUnit);
+	if (ppFrameSpectrum == NULL) {
+		return 0;
+	}
 	//
 	uint32_t spectrumCounter = 0;
 	for (uint32_t j = 0; j < nSpectrumFrames; j++) {
@@ -381,24 +389,29 @@ computeComplexSpectrum(
 		}
 		else {
 			//------------------------------------------------------------------------
-			//　複素スペクトル
+			//　複素スペクトル系列　現在のスペクトルから過去に遡る
 			//------------------------------------------------------------------------
-			flt32_t* pSpectrumSequence = ppComplexSpectrumSequenceArray[spectrumCounter];
-			flt32_t* pFrameSpectrum[9];
-			for (int32_t k = 0; k < (int)nInputFrames; k++) {
-				pFrameSpectrum[k] = (flt32_t*)SimpleRingBuffer_getObjectRelative(&complexSpectrumRingBuffer, -k);
-			}
-			for (int32_t k = 0; k < (int)nInputFrames; k++) {
-				int index = (int)nInputFrames - k - 1;
-				self_memcpy(pSpectrumSequence, pFrameSpectrum[index], 2 * spectrumDim * sizeof(flt32_t));
-				pSpectrumSequence += (2 * spectrumDim);
+			for (int32_t k = 0; k < (int)nTotalUnit; k++) {
+				ppFrameSpectrum[k] = (flt32_t*)SimpleRingBuffer_getObjectRelative(&complexSpectrumRingBuffer, -k);
 			}
 			SimpleRingBuffer_moveReadPointer(&complexSpectrumRingBuffer, 1);
+			//------------------------------------------------------------------------
+			//　複素スペクトル(入力)
+			//------------------------------------------------------------------------
+			flt32_t* pSpectrumSequence = ppComplexSpectrumSequenceArray[spectrumCounter];
+			for (int32_t k = 0; k < (int)nInputFrames; k++) {
+				int index = (int)nInputFrames - k - 1;
+				self_memcpy(pSpectrumSequence, ppFrameSpectrum[index], 2 * spectrumDim * sizeof(flt32_t));
+				pSpectrumSequence += (2 * spectrumDim);
+			}
+			//------------------------------------------------------------------------
+			//　複素スペクトル(出力)
+			//------------------------------------------------------------------------
 			if (ppCleanComplexSpectrumArray != NULL) {
 				pSpectrumSequence = ppCleanComplexSpectrumArray[spectrumCounter];
 				for (int32_t k = 0; k < (int)nOutputFrames; k++) {
 					int index = (int)nOutputFrames - k - 1;
-					self_memcpy(pSpectrumSequence, pFrameSpectrum[index], 2 * spectrumDim * sizeof(flt32_t));
+					self_memcpy(pSpectrumSequence, ppFrameSpectrum[index], 2 * spectrumDim * sizeof(flt32_t));
 					pSpectrumSequence += (2 * spectrumDim);
 				}
 			}
@@ -413,6 +426,7 @@ computeComplexSpectrum(
 	free(pImagPartSignal);
 	free(pComplexSpectrum);
 	free(pComplexSpectrumBuffer);
+	free(ppFrameSpectrum);
 	return spectrumCounter;
 }
 
@@ -720,14 +734,6 @@ createTrainingFile(
 			}
 		}
 		//------------------------------------------------------------------------
-		//　複素スペクトルバッファ確保
-		//------------------------------------------------------------------------
-		flt32_t* pComplexSpectrum = (flt32_t*)malloc(sizeof(flt32_t) * spectrumDim * 2);
-		if (pComplexSpectrum == NULL) {
-			printf("memory allocation failed\n");
-			return FALSE;
-		}
-		//------------------------------------------------------------------------
 		//	音声データをスケーリングしてノイズ重畳を行い、その複素スペクトル系列を得る
 		//------------------------------------------------------------------------
 		for (uint32_t iScaling = 0; iScaling < nVoiceScalingFactors; iScaling++) {
@@ -842,7 +848,6 @@ createTrainingFile(
 		}
 		free(ppComplexSpectrumArray);
 		free(ppCleanComplexSpectrumArray);
-		free(pComplexSpectrum);
 	}
 	//-------------------------------------------------
 	//	ファイルクローズ
@@ -918,37 +923,6 @@ performModelTraining(
 	//-------------------------------------------------
 	uint32_t numOfLayers = 0;
 	SequentialNet_getNumberOfLayers(hModel, &numOfLayers);
-	//---------------------------------------------
-	//残渣接続
-	//---------------------------------------------
-	handle_t hSenderLayer;
-	handle_t hReceiverLayer;
-	ResidualConnectionSenderInterface	senderInterface;
-	for (uint32_t i = 0; i < numOfLayers; i++) {
-		NetLayerType layerType;
-		SequentialNet_getLayerType(hModel, i, &layerType);
-		if (layerType == NET_LAYER_RESIDUAL_CONNECTION_SENDER) {
-			SequentialNet_getLayerHandle(hModel, i, &hSenderLayer);
-			fStatus = NeuralNetLayerResidualConnectionSender_getSenderInterface(hSenderLayer, &senderInterface);
-			if (fStatus == FALSE) {
-				sprintf(strInformation, "error in obtaining sender residual connection sender funcTable : %d\n", i);
-				SAVE_LOG_WITHOUT_RETURN(strInformation);
-				break;
-			}
-			for (uint32_t j = i + 1; j < numOfLayers; j++) {
-				SequentialNet_getLayerType(hModel, j, &layerType);
-				if (layerType == NET_LAYER_RESIDUAL_CONNECTION_RECEIVER) {
-					SequentialNet_getLayerHandle(hModel, j, &hReceiverLayer);
-					fStatus = senderInterface.pSetReceiver(hSenderLayer, hReceiverLayer);
-					if (fStatus == TRUE) {
-						sprintf(strInformation, "residual connection : %d->%d\n", i, j);
-						SAVE_LOG_WITHOUT_RETURN(strInformation);
-						break;
-					}
-				}
-			}
-		}
-	}
 	//-----------------------------------------------------------------------------
 	//モデルデータの入力次元を取得
 	//-----------------------------------------------------------------------------
