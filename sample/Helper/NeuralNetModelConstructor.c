@@ -28,6 +28,7 @@ constructLayer(uint32_t* pBuffer, uint32_t bufferSizeIn32BitWord, uint32_t* pInp
 	uint32_t	poolingHeight;
 	uint32_t	poolinhWidth;
 	bool_t		fPadding;
+	uint32_t	pair_id;
 	bool_t		fStatus;
 	//-----------------------------------------------------
 	//　Layer
@@ -139,6 +140,9 @@ constructLayer(uint32_t* pBuffer, uint32_t bufferSizeIn32BitWord, uint32_t* pInp
 			case NEURAL_NET_ACTIVATION_SOFTMAX:
 				strcpy(pLayerName, "activation softmax  ");
 				break;
+			case NEURAL_NET_ACTIVATION_GELU:
+				strcpy(pLayerName, "activation gelu  ");
+				break;
 			default:
 				strcpy(pLayerName, "activation ?        ");
 				break;
@@ -153,6 +157,7 @@ constructLayer(uint32_t* pBuffer, uint32_t bufferSizeIn32BitWord, uint32_t* pInp
 		case NEURAL_NET_ACTIVATION_TANH:
 		case NEURAL_NET_ACTIVATION_SIGMOID:
 		case NEURAL_NET_ACTIVATION_SOFTMAX:
+		case NEURAL_NET_ACTIVATION_GELU:
 			fStatus	= SequentialNet_appendActivation(pBuffer, bufferSizeIn32BitWord, pInputHeight, pInputWidth, pInputChannel, activation, pLayerImageSizeIn32BitWord);
 			break;
 		default:
@@ -173,13 +178,15 @@ constructLayer(uint32_t* pBuffer, uint32_t bufferSizeIn32BitWord, uint32_t* pInp
 		if (pLayerName != NULL) {
 			strcpy(pLayerName, "residual sender     ");
 		}
-		fStatus = SequentialNet_appendResidualConnectionSender(pBuffer, bufferSizeIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pLayerImageSizeIn32BitWord);
+		pair_id = pLayerInformation->parameterArray[0];
+		fStatus = SequentialNet_appendResidualConnectionSender(pBuffer, bufferSizeIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pair_id, pLayerImageSizeIn32BitWord);
 		break;
 	case NET_LAYER_RESIDUAL_CONNECTION_RECEIVER:
 		if (pLayerName != NULL) {
 			strcpy(pLayerName, "residual receiver   ");
 		}
-		fStatus = SequentialNet_appendResidualConnectionReceiver(pBuffer, bufferSizeIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pLayerImageSizeIn32BitWord);
+		pair_id = pLayerInformation->parameterArray[0];
+		fStatus = SequentialNet_appendResidualConnectionReceiver(pBuffer, bufferSizeIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pair_id, pLayerImageSizeIn32BitWord);
 		break;
 	case NET_LAYER_SELF_ATTENTION:
 		if (pLayerName != NULL) {
@@ -636,25 +643,25 @@ bool_t
 compareString(char* pString, char* pStringCompared, char** ppParameters) {
 	int i;
 	int length = 0;
-	int lengthCompred = 0;
+	int lengthCompared = 0;
 	char* pHead = pString;
 	while (*pHead++ != '\0') {
 		length++;
 	}
 	pHead = pStringCompared;
 	while (*pHead++ != '\0') {
-		lengthCompred++;
+		lengthCompared++;
 	}
-	if (length < lengthCompred) {
+	if (length < lengthCompared) {
 		return FALSE;
 	}
-	for (i = 0; i < lengthCompred; i++) {
+	for (i = 0; i < lengthCompared; i++) {
 		if (pString[i] != pStringCompared[i]) {
 			return FALSE;
 		}
 	}
-	if (length > (lengthCompred + 1)) {
-		*ppParameters = pString + lengthCompred + 1;
+	if (length > (lengthCompared + 1)) {
+		*ppParameters = pString + lengthCompared + 1;
 	}
 	else {
 		//パラメタがない
@@ -671,16 +678,16 @@ bool_t
 findComment(char* pString, char* pStringToFind, char** ppStringFollowed) {
 	int i,j;
 	int length = 0;
-	int lengthCompred = 0;
+	int lengthCompared = 0;
 	char* pHead = pString;
 	while (*pHead++ != '\0') {
 		length++;
 	}
 	pHead = pStringToFind;
 	while (*pHead++ != '\0') {
-		lengthCompred++;
+		lengthCompared++;
 	}
-	if (length < lengthCompred) {
+	if (length < lengthCompared) {
 		return FALSE;
 	}
 	int pos = 0;
@@ -688,13 +695,13 @@ findComment(char* pString, char* pStringToFind, char** ppStringFollowed) {
 	while (i--) {
 		int k = 0;
 		if (pString[pos] == pStringToFind[k]) {
-			for (j = 0; j < lengthCompred; j++) {
+			for (j = 0; j < lengthCompared; j++) {
 				if (pString[pos+j] == pStringToFind[k]) {
 					k++;
 				}
 			}
-			if (k == lengthCompred) {
-				*ppStringFollowed = pString + pos + lengthCompred;
+			if (k == lengthCompared) {
+				*ppStringFollowed = pString + pos + lengthCompared;
 				return TRUE;
 			}
 		}
@@ -706,8 +713,8 @@ findComment(char* pString, char* pStringToFind, char** ppStringFollowed) {
 //--------------------------------------------------------------------
 // シーケンシャルモデル定義テキストファイルからレイヤー情報を取得する
 //--------------------------------------------------------------------
-void
-getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInformation* pLayerInformationArray, uint32_t* pNumberOfLayers) {
+bool_t
+getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInformation* pLayerInformationArray, uint32_t arraySize, uint32_t* pNumberOfLayers) {
 	char*	pLast;
 	char*	pHead = pLayerInformationText;
 	char*	pParam;
@@ -729,6 +736,12 @@ getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInfor
 			*pParam = '\0';
 			if (pHead != pParam) {
 				if (pHead[0] != '/' && pHead[1] != '/') {
+					//------------------------------------
+					//層数チェック
+					//------------------------------------
+					if (*pNumberOfLayers >= arraySize) {
+						return FALSE;
+					}
 					//------------------------------------
 					//層情報にコメントがある場合
 					//------------------------------------
@@ -864,18 +877,19 @@ getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInfor
 			pParam++;
 		}
 	}
+	return TRUE;
 }
 
 //--------------------------------------------------------------------
 // 定義ファイルを読取り、シーケンシャルモデルを作成する
 //--------------------------------------------------------------------
 bool_t
-constructNeuralNetModelByFile(const char* pNetworkDefinitionFileName, uint32_t** ppNeuralNetworkImage, uint32_t* pSizeOfNeuralNetworkImageIn32BitWord)
+constructNeuralNetModelByFile(const char* pNetworkDefinitionFileName, uint32_t** ppNeuralNetworkImage, uint32_t* pSizeOfNeuralNetworkImageIn32BitWord, uint32_t maxLayerNumber)
 {
 	FILE* fp;
 	int					fileSizeInByte;
 	char*				pNeuralNetworkParameterText;
-	LayerInformation	layerInformationArray[100];
+	LayerInformation*	pLayerInformationArray;
 	uint32_t			inputDimension[10];
 	uint32_t			numberOfLayers = 0;
 	uint32_t			inputHeight;
@@ -885,7 +899,11 @@ constructNeuralNetModelByFile(const char* pNetworkDefinitionFileName, uint32_t**
 	*ppNeuralNetworkImage = NULL;
 	*pSizeOfNeuralNetworkImageIn32BitWord = 0;
 	memset(inputDimension, 0, sizeof(inputDimension));
-	memset(layerInformationArray, 0, sizeof(layerInformationArray));
+	pLayerInformationArray = (LayerInformation*)malloc(sizeof(LayerInformation) * maxLayerNumber);
+	if (pLayerInformationArray == NULL) {
+		return FALSE;
+	}
+	memset(pLayerInformationArray, 0, sizeof(LayerInformation) * maxLayerNumber);
 	//-------------------------------------------------
 	//	シーケンシャルモデルファイルオープン
 	//-------------------------------------------------
@@ -914,14 +932,21 @@ constructNeuralNetModelByFile(const char* pNetworkDefinitionFileName, uint32_t**
 	//　レイヤー情報を取得する
 	//-----------------------------------------------
 	numberOfLayers = 0;
-	getLayerInformation(pNeuralNetworkParameterText, inputDimension, layerInformationArray, &numberOfLayers);
+	fStatus = getLayerInformation(pNeuralNetworkParameterText, inputDimension, pLayerInformationArray, maxLayerNumber, &numberOfLayers);
 	free(pNeuralNetworkParameterText);
+	if (fStatus == FALSE) {
+		return FALSE;
+	}
 	//-----------------------------------------------
 	//　シーケンシャルモデルイメージ作成
 	//-----------------------------------------------
 	inputHeight = inputDimension[0];
 	inputWidth = inputDimension[1];
 	inputChannel = inputDimension[2];
-	fStatus = constructNeuralNetModelImage(inputHeight, inputWidth, inputChannel, numberOfLayers, layerInformationArray, ppNeuralNetworkImage, pSizeOfNeuralNetworkImageIn32BitWord);
+	fStatus = constructNeuralNetModelImage(inputHeight, inputWidth, inputChannel, numberOfLayers, pLayerInformationArray, ppNeuralNetworkImage, pSizeOfNeuralNetworkImageIn32BitWord);
+	free(pLayerInformationArray);
+	if (fStatus == FALSE) {
+		return FALSE;
+	}	
 	return TRUE;
 }

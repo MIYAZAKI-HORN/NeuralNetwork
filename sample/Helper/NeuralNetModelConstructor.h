@@ -66,7 +66,7 @@ bool_t	self_attention(ModelInformation* pModelInformation, uint32_t dim_k,uint32
 //--------------------------------------------------------------------
 // シーケンシャルモデル定義テキストファイルからレイヤー情報を取得する
 //--------------------------------------------------------------------
-void	getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInformation* pLayerInformationArray, uint32_t* pNumberOfLayers);
+bool_t	getLayerInformation(char* pLayerInformationText, uint32_t* pInputDim, LayerInformation* pLayerInformationArray, uint32_t arraySize, uint32_t* pNumberOfLayers);
 
 //--------------------------------------------------------------------
 // 層情報から層イメージを作成する
@@ -76,7 +76,7 @@ bool_t	constructLayer(uint32_t* pBuffer, uint32_t bufferSizeIn32BitWord, uint32_
 //--------------------------------------------------------------------
 // 定義ファイルを読取モデルを作成する
 //--------------------------------------------------------------------
-bool_t	constructNeuralNetModelByFile(const char* pNetworkDefinitionFileName, uint32_t** ppNeuralNetworkImage, uint32_t* pSizeOfNeuralNetworkImageIn32BitWord);
+bool_t	constructNeuralNetModelByFile(const char* pNetworkDefinitionFileName, uint32_t** ppNeuralNetworkImage, uint32_t* pSizeOfNeuralNetworkImageIn32BitWord, uint32_t maxLayerNumber);
 
 #ifdef __cplusplus
 }
