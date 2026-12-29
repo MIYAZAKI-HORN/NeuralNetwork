@@ -16,7 +16,8 @@ typedef enum tagNeuralNetActivationType {
 	NEURAL_NET_ACTIVATION_RELU		= 0x1,
 	NEURAL_NET_ACTIVATION_TANH		= 0x2,
 	NEURAL_NET_ACTIVATION_SIGMOID	= 0x3,
-	NEURAL_NET_ACTIVATION_SOFTMAX	= 0x4
+	NEURAL_NET_ACTIVATION_SOFTMAX	= 0x4,
+	NEURAL_NET_ACTIVATION_GELU		= 0x5
 } NeuralNetActivationType;
 
 //=====================================================================================
@@ -30,6 +31,8 @@ void	NeuralNetLayerTanhActivation_getInterface(LayerFuncTable* pInterface);
 void	NeuralNetLayerSigmoidActivation_getInterface(LayerFuncTable* pInterface);
 //softmax
 void	NeuralNetLayerSoftmaxActivation_getInterface(LayerFuncTable* pInterface);
+//gelu
+void	NeuralNetLayerGeluActivation_getInterface(LayerFuncTable* pInterface);
 //helper
 void	NeuralNetLayerActivation_getInterface(LayerFuncTable* pInterface, uint32_t* pLayerData);
 
@@ -44,6 +47,8 @@ bool_t	NeuralNetLayerTanhActivation_constructLayerData(uint32_t* pBuffer, uint32
 bool_t	NeuralNetLayerSigmoidActivation_constructLayerData(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord);
 //softmax
 bool_t	NeuralNetLayerSoftmaxActivation_constructLayerData(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord);
+//softmax
+bool_t	NeuralNetLayerGeluActivation_constructLayerData(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord);
 //helper
 bool_t	NeuralNetLayerActivation_constructLayerData(uint32_t* pBuffer,uint32_t sizeOfBufferIn32BitWord,uint32_t* pInputHeight,uint32_t* pInputWidth, uint32_t* pInputChannel, NeuralNetActivationType activation, uint32_t* pSizeOfLayerIn32BitWord);
 
