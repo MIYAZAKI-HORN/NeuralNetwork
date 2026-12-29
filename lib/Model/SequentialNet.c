@@ -307,6 +307,97 @@ SequentialNet_update(handle_t hModel) {
 }
 
 //=====================================================================================
+//  残渣接続のセットアップ
+//=====================================================================================
+static
+bool_t
+SequentialNet_setupResidualConnections(handle_t hModel) {
+	SequentialNet* This = (SequentialNet*)hModel;
+	//---------------------------------------------------------------------------------
+	//モデルハンドルをチェック
+	//---------------------------------------------------------------------------------
+	if (This == NULL) {
+		return FALSE;
+	}
+	//-------------------------------------------------
+	//層数を取得
+	//-------------------------------------------------
+	uint32_t numOfLayers = 0;
+	bool_t fStatus = SequentialNet_getNumberOfLayers(hModel, &numOfLayers);
+	if (fStatus == FALSE) {
+		return FALSE;
+	}
+	//---------------------------------------------
+	//残渣接続
+	//---------------------------------------------
+	for (uint32_t i = 0; i < numOfLayers; i++) {
+		NetLayerType layerType = NET_LAYER_UNKNOWN;
+		SequentialNet_getLayerType(hModel, i, &layerType);
+		if (layerType == NET_LAYER_RESIDUAL_CONNECTION_SENDER) {
+			handle_t hSenderLayer	= NULL;
+			handle_t hReceiverLayer	= NULL;
+			ResidualConnectionSenderInterface	senderInterface;
+			ResidualConnectionReceiverInterface	receiverInterface;
+			//sender interface
+			fStatus = SequentialNet_getLayerHandle(hModel, i, &hSenderLayer);
+			if (fStatus == FALSE) {
+				return FALSE;
+			}
+			fStatus = NeuralNetLayerResidualConnectionSender_getSenderInterface(hSenderLayer, &senderInterface);
+			if (fStatus == FALSE) {
+				return FALSE;
+			}
+			//sender pair id取得
+			uint32_t sender_pair_id = 0;
+			fStatus = senderInterface.pGetPairID(hSenderLayer, &sender_pair_id);
+			if (fStatus == FALSE) {
+				return FALSE;
+			}
+			handle_t hPairReceiverLayer = NULL;
+			//当該senderの後に配置されているreceiverを探索する
+			for (uint32_t j = i + 1; j < numOfLayers; j++) {
+				fStatus = SequentialNet_getLayerType(hModel, j, &layerType);
+				if (fStatus == FALSE) {
+					return FALSE;
+				}
+				if (layerType == NET_LAYER_RESIDUAL_CONNECTION_RECEIVER) {
+					//receiver interface
+					fStatus = SequentialNet_getLayerHandle(hModel, j, &hReceiverLayer);
+					if (fStatus == FALSE) {
+						return FALSE;
+					}
+					fStatus = NeuralNetLayerResidualConnectionReceiver_getReceiverInterface(hReceiverLayer, &receiverInterface);
+					if (fStatus == FALSE) {
+						return FALSE;
+					}
+					//recever pair id取得
+					uint32_t receiver_pair_id = 0;
+					fStatus = receiverInterface.pGetPairID(hReceiverLayer, &receiver_pair_id);
+					if (fStatus == FALSE) {
+						return FALSE;
+					}
+					//pair idが一致
+					if (sender_pair_id == receiver_pair_id) {
+						hPairReceiverLayer = hReceiverLayer;
+						break;
+					}
+				}
+			}
+			if (hPairReceiverLayer != NULL) {
+				fStatus = senderInterface.pSetReceiver(hSenderLayer, hPairReceiverLayer);
+				if (fStatus == FALSE) {
+					return FALSE;
+				}
+			}
+			else {
+				return FALSE;
+			}
+		}
+	}
+	return TRUE;
+}
+
+//=====================================================================================
 //  バージョン情報取得
 //=====================================================================================
 #define NEURAL_NETWORK_MODEL_VERSION_MAJOR		(1)
@@ -573,7 +664,7 @@ SequentialNet_construct(uint32_t* pModelData,bool_t fEnableLearning,uint32_t bat
 			&outputShape					// out:output data shape
 		);
 		if (fStatus == FALSE) {
-			return FALSE;
+			return NULL;
 		}
 		//----------------------------------------------------------------------------------
 		//optimizer作成
@@ -593,7 +684,7 @@ SequentialNet_construct(uint32_t* pModelData,bool_t fEnableLearning,uint32_t bat
 		//----------------------------------------------------------------------------------
 		hLayer = netLayerFuncTable.pConstruct(pLayerData, pWorkAreaHead, layerObjectSizeIn32BitWord, fLearnLayerParameters, hOptimizer);
 		if (hLayer == NULL) {
-			return FALSE;
+			return NULL;
 		}
 		pWorkAreaHead += layerObjectSizeIn32BitWord;
 		This->pLayerArray[i] = hLayer;
@@ -612,6 +703,13 @@ SequentialNet_construct(uint32_t* pModelData,bool_t fEnableLearning,uint32_t bat
 	//外部関数呼び出しインターフェース
 	//---------------------------------------------------------------------------------
 	This->pExternalFuncTable = NULL;
+	//---------------------------------------------------------------------------------
+	//残渣接続のセットアップ
+	//---------------------------------------------------------------------------------
+	fStatus = SequentialNet_setupResidualConnections((handle_t)This);
+	if (fStatus == FALSE) {
+		return NULL;
+	}
 	//---------------------------------------------------------------------------------
 	//チェック
 	//---------------------------------------------------------------------------------
@@ -1378,16 +1476,16 @@ SequentialNet_appendPreDeconv2D(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitW
 //  NeuralNetLayerResidualConnectionSender層作成
 //=====================================================================================
 bool_t
-SequentialNet_appendResidualConnectionSender(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord) {
-	return 	NeuralNetLayerResidualConnectionSender_constructLayerData(pBuffer, sizeOfBufferIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pSizeOfLayerIn32BitWord);
+SequentialNet_appendResidualConnectionSender(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t pair_id, uint32_t* pSizeOfLayerIn32BitWord) {
+	return 	NeuralNetLayerResidualConnectionSender_constructLayerData(pBuffer, sizeOfBufferIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pair_id, pSizeOfLayerIn32BitWord);
 }
 
 //=====================================================================================
 //  NeuralNetLayerResidualConnectionReceiver層作成
 //=====================================================================================
 bool_t
-SequentialNet_appendResidualConnectionReceiver(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord) {
-	return 	NeuralNetLayerResidualConnectionReceiver_constructLayerData(pBuffer, sizeOfBufferIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pSizeOfLayerIn32BitWord);
+SequentialNet_appendResidualConnectionReceiver(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t pair_id, uint32_t* pSizeOfLayerIn32BitWord) {
+	return 	NeuralNetLayerResidualConnectionReceiver_constructLayerData(pBuffer, sizeOfBufferIn32BitWord, pInputHeight, pInputWidth, pInputChannel, pair_id, pSizeOfLayerIn32BitWord);
 }
 
 //=====================================================================================

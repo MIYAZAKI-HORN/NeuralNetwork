@@ -144,11 +144,11 @@ bool_t		SequentialNet_appendPreDeconv2D(uint32_t* pBuffer, uint32_t sizeOfBuffer
 //-------------------------------------------------------------------------
 //  NeuralNetLayerResidualConnectionSenderëwçÏê¨
 //-------------------------------------------------------------------------
-bool_t		SequentialNet_appendResidualConnectionSender(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord);
+bool_t		SequentialNet_appendResidualConnectionSender(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t pair_id, uint32_t* pSizeOfLayerIn32BitWord);
 //-------------------------------------------------------------------------
 //  NeuralNetLayerResidualConnectionReceiverëwçÏê¨
 //-------------------------------------------------------------------------
-bool_t		SequentialNet_appendResidualConnectionReceiver(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t* pSizeOfLayerIn32BitWord);
+bool_t		SequentialNet_appendResidualConnectionReceiver(uint32_t* pBuffer, uint32_t sizeOfBufferIn32BitWord, uint32_t* pInputHeight, uint32_t* pInputWidth, uint32_t* pInputChannel, uint32_t pair_id, uint32_t* pSizeOfLayerIn32BitWord);
 //-------------------------------------------------------------------------
 //  NeuralNetLayerSelfAttentionëwçÏê¨
 //-------------------------------------------------------------------------

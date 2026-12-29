@@ -13,6 +13,7 @@
 //=====================================================================================
 typedef struct tagResidualConnectionSenderNeuralNetHeader {
 	NeuralNetHeader	super;			//base layer header
+	uint32_t		pair_id;		//receiverと紐づけるためのID値
 } ResidualConnectionSenderNeuralNetHeader;
 
 //=====================================================================================
@@ -30,6 +31,7 @@ typedef struct tagResidualConnectionSenderNeuralNetLayer {
 //=====================================================================================
 typedef struct tagResidualConnectionReceiverNeuralNetHeader {
 	NeuralNetHeader	super;			//base layer header
+	uint32_t		pair_id;		//senderと紐づけるためのID値
 } ResidualConnectionReceiverNeuralNetHeader;
 
 //=====================================================================================
@@ -238,6 +240,27 @@ NeuralNetLayerResidualConnectionSender_initializeParameters(handle_t hLayer, han
 }
 
 //=====================================================================================
+//  pair_id取得
+//=====================================================================================
+bool_t
+NeuralNetLayerResidualConnectionSender_getPairID(handle_t hLayer, uint32_t* pPairID) {
+	ResidualConnectionSenderNeuralNetLayer* pResidualConnectionSenderLayer = (ResidualConnectionSenderNeuralNetLayer*)hLayer;
+	NeuralNetLayer* pNeuralNetLayer = (NeuralNetLayer*)pResidualConnectionSenderLayer;
+	ResidualConnectionSenderNeuralNetHeader* pResidualConnectionSenderNeuralNetHeader = (ResidualConnectionSenderNeuralNetHeader*)pNeuralNetLayer->pLayerData;
+	//---------------------------------------------------------------------------------
+	//パラメタチェック
+	//---------------------------------------------------------------------------------
+	if (pPairID == NULL) {
+		return FALSE;
+	}
+	//---------------------------------------------------------------------------------
+	//ID値セット
+	//---------------------------------------------------------------------------------
+	*pPairID = pResidualConnectionSenderNeuralNetHeader->pair_id;
+	return TRUE;
+}
+
+//=====================================================================================
 //  更新パラメタ設定
 //=====================================================================================
 bool_t
@@ -293,7 +316,7 @@ NeuralNetLayerResidualConnectionSender_setBackwardData(handle_t hLayer, Propagat
 }
 
 //=====================================================================================
-//  更新パラメタ設定
+//  Recever層設定
 //=====================================================================================
 bool_t
 NeuralNetLayerResidualConnectionSender_setReceiver(handle_t hLayer, handle_t hReceiver)
@@ -354,6 +377,7 @@ NeuralNetLayerResidualConnectionSender_setReceiver(handle_t hLayer, handle_t hRe
 static
 void
 NeuralNetLayerResidualConnectionSender_getExtraInterface(ResidualConnectionSenderInterface* pInterface) {
+	pInterface->pGetPairID			= NeuralNetLayerResidualConnectionSender_getPairID;
 	pInterface->pSetReceiver		= NeuralNetLayerResidualConnectionSender_setReceiver;
 	pInterface->pSetBackwardData	= NeuralNetLayerResidualConnectionSender_setBackwardData;
 }
@@ -534,6 +558,7 @@ NeuralNetLayerResidualConnectionSender_constructLayerData(
 	uint32_t*	pInputHeight,
 	uint32_t*	pInputWidth,
 	uint32_t*	pInputChannel,
+	uint32_t	pair_id,
 	uint32_t*	pSizeOfLayerIn32BitWord)
 {
 	uint32_t	sizeHeader;
@@ -576,6 +601,8 @@ NeuralNetLayerResidualConnectionSender_constructLayerData(
 		//header
 		pResidualConnectionSenderNeuralNetHeader = (ResidualConnectionSenderNeuralNetHeader*)pLayer;
 		NeuralNetHeader_construct(&pResidualConnectionSenderNeuralNetHeader->super, NET_LAYER_RESIDUAL_CONNECTION_SENDER, inHeight, inWidth, inChannel, sizeLayer);
+		//データ
+		pResidualConnectionSenderNeuralNetHeader->pair_id = pair_id;
 	}
 	//---------------------------------------------------------------------------------
 	//出力次元
@@ -777,6 +804,27 @@ NeuralNetLayerResidualConnectionReceiver_initializeParameters(handle_t hLayer, h
 }
 
 //=====================================================================================
+//  pair_id取得
+//=====================================================================================
+bool_t
+NeuralNetLayerResidualConnectionReceiver_getPairID(handle_t hLayer, uint32_t* pPairID) {
+	ResidualConnectionReceiverNeuralNetLayer* pResidualConnectionReceiverLayer = (ResidualConnectionReceiverNeuralNetLayer*)hLayer;
+	NeuralNetLayer* pNeuralNetLayer = (NeuralNetLayer*)pResidualConnectionReceiverLayer;
+	ResidualConnectionReceiverNeuralNetHeader* pResidualConnectionReceiverNeuralNetHeader = (ResidualConnectionReceiverNeuralNetHeader*)pNeuralNetLayer->pLayerData;
+	//---------------------------------------------------------------------------------
+	//パラメタチェック
+	//---------------------------------------------------------------------------------
+	if (pPairID == NULL) {
+		return FALSE;
+	}
+	//---------------------------------------------------------------------------------
+	//ID値セット
+	//---------------------------------------------------------------------------------
+	*pPairID = pResidualConnectionReceiverNeuralNetHeader->pair_id;
+	return TRUE;
+}
+
+//=====================================================================================
 //  ResidualConnectionReceiver層
 //=====================================================================================
 static
@@ -870,6 +918,7 @@ NeuralNetLayerResidualConnectionReceiver_setForwardData(handle_t hLayer, handle_
 static
 void
 NeuralNetLayerResidualConnectionReceiver_getExtraInterface(ResidualConnectionReceiverInterface* pInterface) {
+	pInterface->pGetPairID		= NeuralNetLayerResidualConnectionReceiver_getPairID;
 	pInterface->pSetForwardData = NeuralNetLayerResidualConnectionReceiver_setForwardData;
 }
 
@@ -1041,6 +1090,7 @@ NeuralNetLayerResidualConnectionReceiver_constructLayerData(
 	uint32_t*	pInputHeight,
 	uint32_t*	pInputWidth,
 	uint32_t*	pInputChannel,
+	uint32_t	pair_id,
 	uint32_t*	pSizeOfLayerIn32BitWord)
 {
 	uint32_t	sizeHeader;
@@ -1068,7 +1118,6 @@ NeuralNetLayerResidualConnectionReceiver_constructLayerData(
 	//層サイズ
 	//---------------------------------------------------------------------------------
 	sizeHeader = size_in_type(sizeof(ResidualConnectionReceiverNeuralNetHeader), uint32_t);
-	//sizeOfBuffer = size_in_type(sizeof(flt32_t) * inputDataDim, uint32_t);
 	sizeLayer = sizeHeader;
 	if (pSizeOfLayerIn32BitWord != NULL) {
 		*pSizeOfLayerIn32BitWord = sizeLayer;
@@ -1086,7 +1135,8 @@ NeuralNetLayerResidualConnectionReceiver_constructLayerData(
 		//header
 		pResidualConnectionReceiverNeuralNetHeader = (ResidualConnectionReceiverNeuralNetHeader*)pLayer;
 		NeuralNetHeader_construct(&pResidualConnectionReceiverNeuralNetHeader->super, NET_LAYER_RESIDUAL_CONNECTION_RECEIVER, inHeight, inWidth, inChannel, sizeLayer);
-		pLayer += sizeHeader;
+		//データ
+		pResidualConnectionReceiverNeuralNetHeader->pair_id = pair_id;
 	}
 	//---------------------------------------------------------------------------------
 	//出力次元
