@@ -866,6 +866,60 @@ tanh_backward(flt32_t* pY, flt32_t* pLoss, flt32_t* pInput, uint32_t dim) {
 }
 
 //=====================================================================================
+//  geru activation
+//=====================================================================================
+const flt32_t k = 0.79788456f;      // sqrt(2 / pi)
+const flt32_t a = 0.044715f;
+
+void 
+gelu_forward(flt32_t* pInputBuffer, flt32_t* pOutputBuffer, uint32_t dim) {
+	uint32_t	i;
+	flt32_t		x;
+	flt32_t		x3;
+	flt32_t		u;
+	flt32_t		ht;
+	flt32_t		y;
+	flt32_t* pOutputValue;
+	flt32_t* pInputValue;
+	pInputValue = pInputBuffer;
+	pOutputValue = pOutputBuffer;
+	i = dim;
+	while (i--) {
+		x = *pInputValue++;
+		x3 = x * x * x;
+		u = k * (x + a * x3);
+		ht = hyperbolic_tangent(u);
+		y = 0.5f * x * (1.0f + ht);
+		*pOutputValue++ = y;
+	}
+}
+
+void
+gelu_backward(flt32_t* pX, flt32_t* pLoss, flt32_t* pInput, uint32_t dim) {
+	uint32_t	i;
+	i = dim;
+	while (i--) {
+		flt32_t x = *pX++;
+		flt32_t loss = *pLoss++;
+		flt32_t x2 = x * x;
+		flt32_t x3 = x * x * x;
+		flt32_t u = k * (x + a * x3);
+		// t = tanh(u)
+		flt32_t t = hyperbolic_tangent(u);
+		// du/dx = k * (1 + 3 * a * x^2)
+		flt32_t du_dx = k * (1.0f + 3.0f * a * x2);
+		// ëÊ1çÄ: 0.5 * (1 + t) * loss
+		flt32_t term1 = 0.5f * (1.0f + t) * loss;
+		// ëÊ2çÄ: tanhÇÃbackwardÇ…è„ó¨å˘îz 0.5 * x * du_dx * loss ÇìnÇ∑
+		flt32_t grad_t = 0.5f * x * du_dx * loss;
+		// tanhÇÃbackward
+		flt32_t term2 = grad_t * (1.0f - t * t);
+		//èoóÕ
+		*pInput++ = term1 + term2;
+	}
+}
+
+//=====================================================================================
 //  sigmoid activation
 //=====================================================================================
 void
