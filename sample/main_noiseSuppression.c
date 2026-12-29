@@ -207,7 +207,7 @@ int main(int argc, char* argv[])
 		//=============================================================================
 		uint32_t* pModelImage = NULL;
 		uint32_t	sizeOfModelImageIn32BitWord = 0;
-		fStatus = constructNeuralNetModelByFile(modelDefinitionFileName, &pModelImage, &sizeOfModelImageIn32BitWord);
+		fStatus = constructNeuralNetModelByFile(modelDefinitionFileName, &pModelImage, &sizeOfModelImageIn32BitWord,100);
 		if (fStatus == FALSE) {
 			printf("building model failed : % s\n", modelDefinitionFileName);
 			return -2;
