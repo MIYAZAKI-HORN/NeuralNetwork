@@ -17,7 +17,7 @@
 	ResidualConnection(Sender/Receiver) *skip connection
 	BatchNormalization
 	LayerNormalization
-	Activation(relu/tanh/sigmoid/softmax)
+	Activation(relu/tanh/sigmoid/softmax/gelu)
 	Multi-Head Self-Attention
 	
 # General-purpose sequential neural network model by stacking the above layer modules
